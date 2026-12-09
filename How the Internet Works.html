@@ -1,0 +1,983 @@
+
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <title>How the Internet Works</title>
+
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            font-family: Arial, Helvetica, sans-serif;
+            background: #080d18;
+            color: #ffffff;
+        }
+
+        .container {
+            width: 100%;
+            padding: 25px;
+            display: flex;
+            justify-content: center;
+        }
+
+        .card {
+            width: min(100%, 1050px);
+            padding: 35px;
+            background: #121b2b;
+            border: 1px solid #293b55;
+            border-radius: 20px;
+            box-shadow: 0 15px 45px rgba(0, 0, 0, 0.45);
+        }
+
+        .header {
+            text-align: center;
+            margin-bottom: 28px;
+        }
+
+        .header h1 {
+            font-size: clamp(25px, 4vw, 36px);
+            color: #65d8ff;
+            letter-spacing: 1px;
+        }
+
+        .header p {
+            margin-top: 12px;
+            color: #a9bbd1;
+            font-size: 14px;
+            line-height: 1.7;
+        }
+
+        .message-panel {
+            padding: 20px;
+            margin-bottom: 25px;
+            background: #19263a;
+            border: 1px solid #344a68;
+            border-radius: 13px;
+        }
+
+        .message-panel label {
+            display: block;
+            margin-bottom: 12px;
+            color: #d5e5f7;
+            font-size: 14px;
+        }
+
+        .message-input {
+            width: 100%;
+            padding: 14px;
+            background: #0b1423;
+            border: 1px solid #405775;
+            border-radius: 9px;
+            color: #ffffff;
+            font-size: 15px;
+            outline: none;
+        }
+
+        .message-input:focus {
+            border-color: #65d8ff;
+        }
+
+        .destination {
+            margin-top: 14px;
+            color: #a9bbd1;
+            font-size: 13px;
+        }
+
+        .destination strong {
+            color: #65d8ff;
+        }
+
+        .network {
+            position: relative;
+            min-height: 340px;
+            padding: 25px 15px;
+            overflow: hidden;
+            background: radial-gradient(
+                ellipse at center,
+                #172c43,
+                #0b1423 75%
+            );
+            border: 1px solid #2c4661;
+            border-radius: 15px;
+            margin-bottom: 25px;
+        }
+
+        .network svg {
+            position: absolute;
+            inset: 0;
+            width: 100%;
+            height: 100%;
+            z-index: 1;
+            pointer-events: none;
+        }
+
+        .network-line {
+            fill: none;
+            stroke: #35536e;
+            stroke-width: 3;
+            stroke-dasharray: 8 8;
+        }
+
+        .network-line.active {
+            stroke: #65d8ff;
+            stroke-dasharray: 10 7;
+            animation: flow 0.7s linear infinite;
+        }
+
+        @keyframes flow {
+            to {
+                stroke-dashoffset: -34;
+            }
+        }
+
+        .nodes {
+            position: relative;
+            z-index: 2;
+            display: grid;
+            grid-template-columns: repeat(5, 1fr);
+            grid-template-rows: repeat(2, 125px);
+            gap: 25px 8px;
+            align-items: center;
+            justify-items: center;
+        }
+
+        .node {
+            width: min(100%, 145px);
+            min-height: 100px;
+            padding: 12px 5px;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            gap: 7px;
+            text-align: center;
+            background: #1b2c40;
+            border: 1px solid #3a5876;
+            border-radius: 12px;
+            transition: 0.3s;
+        }
+
+        .node .icon {
+            font-size: 29px;
+        }
+
+        .node strong {
+            font-size: 12px;
+            color: #dcecff;
+        }
+
+        .node small {
+            font-size: 10px;
+            color: #91a9c2;
+        }
+
+        .node.active {
+            border: 2px solid #65d8ff;
+            background: #203d55;
+            box-shadow: 0 0 23px rgba(101, 216, 255, 0.3);
+            transform: scale(1.05);
+        }
+
+        .node.completed {
+            border-color: #55d6a2;
+            background: #173b38;
+        }
+
+        .node.returning {
+            border-color: #c29aff;
+            background: #302444;
+            box-shadow: 0 0 20px rgba(194, 154, 255, 0.3);
+        }
+
+        .packet {
+            position: absolute;
+            z-index: 4;
+            width: 13px;
+            height: 13px;
+            border-radius: 50%;
+            background: #65d8ff;
+            box-shadow: 0 0 15px #65d8ff;
+            display: none;
+            transform: translate(-50%, -50%);
+        }
+
+        .packet.returning {
+            background: #c29aff;
+            box-shadow: 0 0 15px #c29aff;
+        }
+
+        .progress-section {
+            margin-bottom: 25px;
+        }
+
+        .progress-heading {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 10px;
+            margin-bottom: 10px;
+        }
+
+        .progress-heading strong {
+            color: #dcecff;
+            font-size: 14px;
+        }
+
+        .progress-heading span {
+            color: #65d8ff;
+            font-size: 13px;
+        }
+
+        .progress-track {
+            width: 100%;
+            height: 8px;
+            background: #26364c;
+            border-radius: 20px;
+            overflow: hidden;
+        }
+
+        .progress-fill {
+            width: 0%;
+            height: 100%;
+            background: linear-gradient(90deg, #3ba9f5, #65e3c0);
+            border-radius: 20px;
+            transition: width 0.5s;
+        }
+
+        .step-card {
+            padding: 22px;
+            background: #19263a;
+            border: 1px solid #344a68;
+            border-radius: 13px;
+            margin-bottom: 20px;
+            min-height: 155px;
+        }
+
+        .step-number {
+            color: #65d8ff;
+            font-size: 12px;
+            font-weight: bold;
+            letter-spacing: 1px;
+            margin-bottom: 10px;
+        }
+
+        .step-card h2 {
+            color: #ffffff;
+            font-size: 20px;
+            margin-bottom: 12px;
+        }
+
+        .step-card p {
+            color: #afc1d6;
+            font-size: 14px;
+            line-height: 1.8;
+        }
+
+        .controls {
+            display: flex;
+            justify-content: center;
+            flex-wrap: wrap;
+            gap: 12px;
+            margin-top: 20px;
+        }
+
+        button {
+            padding: 13px 24px;
+            border: none;
+            border-radius: 9px;
+            font-size: 14px;
+            font-weight: bold;
+            cursor: pointer;
+            transition: 0.2s;
+        }
+
+        button:hover:not(:disabled) {
+            transform: translateY(-2px);
+        }
+
+        button:disabled {
+            opacity: 0.4;
+            cursor: not-allowed;
+        }
+
+        .next-btn {
+            background: #65d8ff;
+            color: #081321;
+        }
+
+        .auto-btn {
+            background: #55d6a2;
+            color: #081c17;
+        }
+
+        .reset-btn {
+            background: #2c3c56;
+            color: #ffffff;
+            border: 1px solid #4a617e;
+        }
+
+        .legend {
+            display: flex;
+            justify-content: center;
+            flex-wrap: wrap;
+            gap: 20px;
+            margin-top: 22px;
+            color: #a9bbd1;
+            font-size: 12px;
+        }
+
+        .legend span {
+            display: flex;
+            align-items: center;
+            gap: 7px;
+        }
+
+        .legend i {
+            width: 10px;
+            height: 10px;
+            display: inline-block;
+            border-radius: 50%;
+        }
+
+        .blue {
+            background: #65d8ff;
+        }
+
+        .green {
+            background: #55d6a2;
+        }
+
+        .purple {
+            background: #c29aff;
+        }
+
+        @media (max-width: 650px) {
+            .container {
+                padding: 12px;
+            }
+
+            .card {
+                padding: 20px 12px;
+            }
+
+            .network {
+                min-height: 370px;
+                padding: 15px 5px;
+            }
+
+            .nodes {
+                grid-template-columns: repeat(3, 1fr);
+                grid-template-rows: repeat(3, 100px);
+                gap: 12px 5px;
+            }
+
+            .node {
+                min-height: 88px;
+                padding: 6px 3px;
+            }
+
+            .node .icon {
+                font-size: 23px;
+            }
+
+            .node strong {
+                font-size: 10px;
+            }
+
+            .node small {
+                font-size: 8px;
+            }
+
+            .node[data-id="device"] {
+                grid-area: 1 / 1;
+            }
+
+            .node[data-id="router"] {
+                grid-area: 1 / 2;
+            }
+
+            .node[data-id="dns"] {
+                grid-area: 1 / 3;
+            }
+
+            .node[data-id="internet"] {
+                grid-area: 2 / 3;
+            }
+
+            .node[data-id="server"] {
+                grid-area: 3 / 3;
+            }
+
+            .node[data-id="response"] {
+                grid-area: 3 / 1;
+            }
+
+            .step-card {
+                padding: 17px;
+            }
+
+            .step-card h2 {
+                font-size: 18px;
+            }
+
+            button {
+                padding: 12px 15px;
+            }
+        }
+    </style>
+</head>
+
+<body>
+
+    <main class="container">
+
+        <div class="card">
+
+            <header class="header">
+                <h1>How the Internet Works</h1>
+                <p>Follow a message as it travels across the internet, reaches a server, and returns to your device.</p>
+            </header>
+
+            <section class="message-panel">
+
+                <label for="messageInput">Your Message</label>
+
+                <input
+                    type="text"
+                    id="messageInput"
+                    class="message-input"
+                    value="Hello, Server!"
+                    maxlength="100"
+                    placeholder="Type a message..."
+                >
+
+                <div class="destination">
+                    Destination: <strong>www.example.com</strong>
+                </div>
+
+            </section>
+
+            <section class="network" id="network">
+
+                <svg viewBox="0 0 900 280" preserveAspectRatio="none">
+
+                    <path class="network-line" data-path="0"
+                        d="M90 70 L270 70" />
+
+                    <path class="network-line" data-path="1"
+                        d="M270 70 L450 70" />
+
+                    <path class="network-line" data-path="2"
+                        d="M450 70 L630 70" />
+
+                    <path class="network-line" data-path="3"
+                        d="M630 70 L810 70" />
+
+                </svg>
+
+                <div class="nodes">
+
+                    <div class="node" data-id="device">
+                        <span class="icon">💻</span>
+                        <strong>Your Device</strong>
+                        <small>Creates message</small>
+                    </div>
+
+                    <div class="node" data-id="router">
+                        <span class="icon">📡</span>
+                        <strong>Router</strong>
+                        <small>Forwards packets</small>
+                    </div>
+
+                    <div class="node" data-id="dns">
+                        <span class="icon">📖</span>
+                        <strong>DNS Server</strong>
+                        <small>Finds IP address</small>
+                    </div>
+
+                    <div class="node" data-id="internet">
+                        <span class="icon">🌐</span>
+                        <strong>Internet</strong>
+                        <small>Routes data</small>
+                    </div>
+
+                    <div class="node" data-id="server">
+                        <span class="icon">🖥️</span>
+                        <strong>Web Server</strong>
+                        <small>Processes request</small>
+                    </div>
+
+                    <div class="node" data-id="response">
+                        <span class="icon">📥</span>
+                        <strong>Response</strong>
+                        <small>Returns to device</small>
+                    </div>
+
+                </div>
+
+                <div class="packet" id="packet"></div>
+
+            </section>
+
+            <section class="progress-section">
+
+                <div class="progress-heading">
+                    <strong>Message Journey</strong>
+                    <span id="progressText">0% Complete</span>
+                </div>
+
+                <div class="progress-track">
+                    <div class="progress-fill" id="progressFill"></div>
+                </div>
+
+            </section>
+
+            <section class="step-card">
+
+                <div class="step-number" id="stepNumber">
+                    STEP 0 OF 8
+                </div>
+
+                <h2 id="stepTitle">Ready to Connect</h2>
+
+                <p id="stepDescription">
+                    Your message is ready. Start the journey to discover how information travels across the internet.
+                </p>
+
+            </section>
+
+            <div class="controls">
+
+                <button class="next-btn" id="nextBtn">
+                    Start Journey
+                </button>
+
+                <button class="auto-btn" id="autoBtn">
+                    Auto Play
+                </button>
+
+                <button class="reset-btn" id="resetBtn">
+                    Reset
+                </button>
+
+            </div>
+
+            <div class="legend">
+                <span><i class="blue"></i> Outgoing data</span>
+                <span><i class="green"></i> Completed stage</span>
+                <span><i class="purple"></i> Returning data</span>
+            </div>
+
+        </div>
+
+    </main>
+
+    <script>
+        const steps = [
+            {
+                title: "Your Device Creates a Message",
+                description:
+                    "You enter a message or request in your browser. Your device prepares the information and divides it into network packets. Each packet carries data and information needed to help it reach its destination.",
+                node: "device",
+                progress: 12.5,
+                direction: "outgoing"
+            },
+
+            {
+                title: "The Router Receives the Data",
+                description:
+                    "Your device sends the packets to your local router. The router forwards traffic towards your internet service provider (ISP), often using your home Wi-Fi or an Ethernet connection.",
+                node: "router",
+                progress: 25,
+                direction: "outgoing"
+            },
+
+            {
+                title: "DNS Finds the Server's Address",
+                description:
+                    "Your browser needs the IP address associated with www.example.com. The Domain Name System (DNS) looks up the domain name and returns an IP address, often using a cached result or a DNS resolver.",
+                node: "dns",
+                progress: 37.5,
+                direction: "outgoing"
+            },
+
+            {
+                title: "Data Travels Across the Internet",
+                description:
+                    "Your packets travel through networks operated by different providers. Routers examine destination IP addresses and forward packets along available routes towards the destination network.",
+                node: "internet",
+                progress: 50,
+                direction: "outgoing"
+            },
+
+            {
+                title: "The Web Server Receives the Request",
+                description:
+                    "The packets reach the destination server. The server processes the request, such as retrieving a webpage or handling submitted information, and prepares a response.",
+                node: "server",
+                progress: 62.5,
+                direction: "outgoing"
+            },
+
+            {
+                title: "The Server Sends a Response",
+                description:
+                    "The server sends response data back through the network. The response may contain HTML, CSS, JavaScript, images, or other information requested by your browser.",
+                node: "server",
+                progress: 75,
+                direction: "returning"
+            },
+
+            {
+                title: "The Response Travels Back",
+                description:
+                    "The returning packets pass through routers and networks towards your device. Their route does not necessarily match the route taken by the original request.",
+                node: "internet",
+                progress: 87.5,
+                direction: "returning"
+            },
+
+            {
+                title: "Your Device Receives the Response",
+                description:
+                    "Your device receives and reassembles the necessary data. Your browser processes the response and displays the requested content. Your message has completed its journey across the internet!",
+                node: "device",
+                progress: 100,
+                direction: "returning"
+            }
+        ];
+
+        const nodes = document.querySelectorAll(".node");
+        const paths = document.querySelectorAll(".network-line");
+
+        const packet = document.getElementById("packet");
+        const network = document.getElementById("network");
+
+        const nextBtn = document.getElementById("nextBtn");
+        const autoBtn = document.getElementById("autoBtn");
+        const resetBtn = document.getElementById("resetBtn");
+
+        const stepNumber = document.getElementById("stepNumber");
+        const stepTitle = document.getElementById("stepTitle");
+        const stepDescription = document.getElementById("stepDescription");
+
+        const progressText = document.getElementById("progressText");
+        const progressFill = document.getElementById("progressFill");
+
+        const messageInput = document.getElementById("messageInput");
+
+        let currentStep = -1;
+        let autoTimer = null;
+        let animationTimer = null;
+        let animating = false;
+
+        const nodePositions = {
+            device: [0.1, 0.25],
+            router: [0.3, 0.25],
+            dns: [0.5, 0.25],
+            internet: [0.7, 0.25],
+            server: [0.9, 0.25],
+            response: [0.1, 0.75]
+        };
+
+        function getNodePosition(id) {
+
+            const position = nodePositions[id];
+
+            return {
+                x: position[0] * network.clientWidth,
+                y: position[1] * network.clientHeight
+            };
+        }
+
+        function movePacket(from, to, returning = false) {
+
+            return new Promise(resolve => {
+
+                const start = getNodePosition(from);
+                const end = getNodePosition(to);
+
+                const duration = 900;
+                const startTime = performance.now();
+
+                packet.style.display = "block";
+                packet.classList.toggle("returning", returning);
+
+                function animate(time) {
+
+                    const elapsed = time - startTime;
+                    const progress = Math.min(elapsed / duration, 1);
+
+                    const eased = progress * (2 - progress);
+
+                    const x = start.x + (end.x - start.x) * eased;
+                    const y = start.y + (end.y - start.y) * eased;
+
+                    packet.style.left = x + "px";
+                    packet.style.top = y + "px";
+
+                    if (progress < 1) {
+                        animationTimer = requestAnimationFrame(animate);
+                    } else {
+                        resolve();
+                    }
+                }
+
+                animationTimer = requestAnimationFrame(animate);
+
+            });
+        }
+
+        function updateNodes(activeNode, returning) {
+
+            nodes.forEach(node => {
+
+                node.classList.remove(
+                    "active",
+                    "completed",
+                    "returning"
+                );
+
+                const id = node.dataset.id;
+
+                if (id === activeNode) {
+
+                    node.classList.add(
+                        returning ? "returning" : "active"
+                    );
+
+                } else if (
+                    currentStep >= 0 &&
+                    steps.slice(0, currentStep + 1).some(
+                        step => step.node === id
+                    )
+                ) {
+
+                    node.classList.add("completed");
+
+                }
+
+            });
+
+            paths.forEach(path => {
+                path.classList.remove("active");
+            });
+
+            if (currentStep >= 0) {
+
+                const pathIndex = Math.min(
+                    Math.floor(currentStep / 2),
+                    3
+                );
+
+                if (paths[pathIndex]) {
+                    paths[pathIndex].classList.add("active");
+                }
+
+            }
+
+        }
+
+        function showStep(index) {
+
+            const step = steps[index];
+
+            stepNumber.textContent =
+                "STEP " + (index + 1) + " OF " + steps.length;
+
+            stepTitle.textContent = step.title;
+
+            const message = messageInput.value.trim() || "Hello, Server!";
+
+            stepDescription.textContent =
+                step.description.replace(
+                    "Your message",
+                    '"' + message + '"'
+                );
+
+            progressText.textContent =
+                step.progress + "% Complete";
+
+            progressFill.style.width = step.progress + "%";
+
+            updateNodes(step.node, step.direction === "returning");
+        }
+
+        async function nextStep() {
+
+            if (animating || currentStep >= steps.length - 1) {
+                return;
+            }
+
+            animating = true;
+            currentStep++;
+
+            const step = steps[currentStep];
+
+            showStep(currentStep);
+
+            if (currentStep === 0) {
+
+                const position = getNodePosition("device");
+
+                packet.style.display = "block";
+                packet.style.left = position.x + "px";
+                packet.style.top = position.y + "px";
+
+            }
+
+            if (currentStep === 1) {
+                await movePacket("device", "router");
+            }
+
+            if (currentStep === 2) {
+                await movePacket("router", "dns");
+            }
+
+            if (currentStep === 3) {
+                await movePacket("dns", "internet");
+            }
+
+            if (currentStep === 4) {
+                await movePacket("internet", "server");
+            }
+
+            if (currentStep === 5) {
+                await movePacket("server", "internet", true);
+            }
+
+            if (currentStep === 6) {
+                await movePacket("internet", "router", true);
+            }
+
+            if (currentStep === 7) {
+                await movePacket("router", "device", true);
+                packet.style.display = "none";
+            }
+
+            animating = false;
+
+            if (currentStep === steps.length - 1) {
+
+                nextBtn.textContent = "Journey Complete";
+
+                nextBtn.disabled = true;
+
+                stopAutoPlay();
+
+            } else {
+
+                nextBtn.textContent = "Next Step";
+            }
+
+        }
+
+        function startAutoPlay() {
+
+            if (autoTimer || currentStep === steps.length - 1) {
+                return;
+            }
+
+            autoBtn.textContent = "Pause";
+            
+            nextBtn.disabled = true;
+
+            autoTimer = setInterval(() => {
+
+                if (!animating) {
+
+                    if (currentStep < steps.length - 1) {
+                        nextStep();
+                    } else {
+                        stopAutoPlay();
+                    }
+
+                }
+
+            }, 1700);
+
+        }
+
+        function stopAutoPlay() {
+
+            clearInterval(autoTimer);
+
+            autoTimer = null;
+
+            autoBtn.textContent = "Auto Play";
+
+            nextBtn.disabled =
+                currentStep === steps.length - 1;
+        }
+
+        function resetJourney() {
+
+            stopAutoPlay();
+
+            cancelAnimationFrame(animationTimer);
+
+            currentStep = -1;
+            animating = false;
+
+            packet.style.display = "none";
+
+            nodes.forEach(node => {
+                node.classList.remove(
+                    "active",
+                    "completed",
+                    "returning"
+                );
+            });
+
+            paths.forEach(path => {
+                path.classList.remove("active");
+            });
+
+            stepNumber.textContent = "STEP 0 OF 8";
+
+            stepTitle.textContent = "Ready to Connect";
+
+            stepDescription.textContent =
+                "Your message is ready. Start the journey to discover how information travels across the internet.";
+
+            progressText.textContent = "0% Complete";
+
+            progressFill.style.width = "0%";
+
+            nextBtn.textContent = "Start Journey";
+
+            nextBtn.disabled = false;
+
+        }
+
+        nextBtn.addEventListener("click", nextStep);
+
+        autoBtn.addEventListener("click", () => {
+
+            if (autoTimer) {
+                stopAutoPlay();
+            } else {
+                startAutoPlay();
+            }
+
+        });
+
+        resetBtn.addEventListener("click", resetJourney);
+
+    </script>
+
+</body>
+
+</html>
